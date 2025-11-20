@@ -1,0 +1,52 @@
+name: Windows 11 Pro RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+
+    - name: Enable RDP + Unlock System
+      run: |
+        Set-ExecutionPolicy Bypass -Scope Process -Force
+
+        # Enable RDP
+        Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -Value 0
+
+        Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+        # Unlock Win11 Pro features
+        reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform" /v KeyManagementServiceName /t REG_SZ /d kms8.msguides.com /f
+        slmgr /skms kms8.msguides.com
+        slmgr /ipk W269N-WFGWX-YVC9B-4J6C9-T83GX
+        slmgr /ato
+
+    - name: Create Admin User (FIXED – no error)
+      run: |
+        $usr = "ngancute"
+        $pwd = "ngan@2010"
+
+        if (-not (Get-LocalUser -Name $usr -ErrorAction SilentlyContinue)) {
+            Write-Host "Creating user..."
+            net user $usr $pwd /add
+            net localgroup administrators $usr /add
+        } else {
+            Write-Host "User already exists – skipping"
+        }
+
+        net user
+
+    - name: Install Chrome + Discord
+      run: |
+        Invoke-WebRequest "https://dl.google.com/chrome/install/375.126/chrome_installer.exe" -OutFile chrome.exe
+        Start-Process chrome.exe -ArgumentList "/silent", "/install" -Wait
+
+        Invoke-WebRequest "https://discord.com/api/download?platform=win" -OutFile discord.exe
+        Start-Process discord.exe -ArgumentList "/S" -Wait
+
+    - name: Start RDP Session 6 Hours
+      run: |
+        Write-Host "Windows 11 Pro RDP is running for 6 hours..."
+        Start-Sleep -Seconds 21600
